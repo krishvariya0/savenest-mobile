@@ -1,4 +1,47 @@
 import "react-native-url-polyfill/auto";
+import {
+  ImageBackground,
+  Platform,
+  KeyboardAvoidingView,
+  useWindowDimensions,
+  ActivityIndicator,
+} from "react-native";
+import {
+  Sun,
+  Moon,
+  ArrowRight,
+  LockKeyhole,
+  ShieldCheck,
+  Mail,
+  KeyRound,
+  Copy,
+  Folder,
+  Bookmark,
+  Plus,
+  Search,
+  ArrowUpRight,
+  Paperclip,
+  FileText,
+  Play,
+  Link2,
+  Pencil,
+  Trash2,
+  Check,
+  X,
+  Eye,
+  EyeOff,
+  Settings2,
+  ChevronLeft,
+  LogOut,
+  Image as Pic,
+} from "lucide-react-native";
+import { useFonts } from "expo-font";
+import { Manrope_500Medium } from "@expo-google-fonts/manrope/500Medium";
+import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
+import { Manrope_800ExtraBold } from "@expo-google-fonts/manrope/800ExtraBold";
+import { mark, lake } from "./art";
+import { closeAccount } from "./account";
+import * as Clip from "expo-clipboard";
 import React, { useState, useEffect } from "react";
 import {
   AppState,
@@ -85,27 +128,96 @@ export default function App() {
         .catch(() => A(false));
     }
   }, [v.active]);
-  const btn = (label: string, action: () => void, primary = false) => (
+  const [signup, U] = useState(false),
+    [settings, T] = useState(false),
+    [show, H] = useState(false),
+    [deleting, Z] = useState(false),
+    [confirm, C] = useState(""),
+    [copied, B] = useState(false);
+  const [loaded, fontError] = useFonts({
+    Medium: Manrope_500Medium,
+    Bold: Manrope_700Bold,
+    Strong: Manrope_800ExtraBold,
+  });
+  const { width } = useWindowDimensions();
+  const muted = dark ? "#aabdda" : "#586a87",
+    line = dark ? "#2a405c" : "#dbe4ef",
+    accent = "#1659ed",
+    tint = dark ? "#203858" : "#eaf1ff";
+  const row = {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 10,
+  };
+  const panel = {
+    backgroundColor: paper,
+    borderWidth: 1,
+    borderColor: line,
+    borderRadius: 23,
+    padding: 18,
+    gap: 13,
+  };
+  const txt = (size = 15, color = ink, fontFamily = "Medium") => ({
+    fontSize: size,
+    color,
+    fontFamily: loaded ? fontFamily : undefined,
+    letterSpacing: size >= 22 ? -0.8 : 0,
+  });
+  const ico = (Icon: typeof Sun, color = blue, size = 19) => (
+    <Icon color={color} size={size} strokeWidth={1.9} />
+  );
+  const icon = (
+    label: string,
+    Icon: typeof Sun,
+    action: () => void,
+    color = ink,
+  ) => (
     <Pressable
-      key={label}
+      accessibilityLabel={label}
+      accessibilityRole="button"
       disabled={v.busy}
       onPress={action}
-      style={{
-        padding: 11,
-        borderRadius: 13,
-        backgroundColor: primary ? "#1558df" : paper,
-        opacity: v.busy ? 0.6 : 1,
-      }}
+      style={({ pressed }) => ({
+        ...row,
+        justifyContent: "center",
+        borderColor: line,
+        borderWidth: 1,
+        width: 42,
+        height: 42,
+        borderRadius: 15,
+        backgroundColor: paper,
+        opacity: pressed ? 0.6 : 1,
+      })}
     >
-      <Text
-        style={{
-          color: primary ? "white" : blue,
-          textAlign: "center",
-          fontWeight: "700",
-        }}
-      >
-        {label}
+      {ico(Icon, color)}
+    </Pressable>
+  );
+  const btn = (
+    title: string,
+    action: () => void,
+    primary = false,
+    Icon?: typeof Sun,
+    danger = false,
+  ) => (
+    <Pressable
+      key={title}
+      accessibilityRole="button"
+      disabled={v.busy}
+      onPress={action}
+      style={({ pressed }) => ({
+        ...row,
+        justifyContent: "center",
+        backgroundColor: danger ? "#b62f47" : primary ? accent : tint,
+        borderRadius: 15,
+        paddingHorizontal: 17,
+        minHeight: 51,
+        opacity: pressed || v.busy ? 0.65 : 1,
+      })}
+    >
+      <Text style={txt(15, primary || danger ? "white" : blue, "Bold")}>
+        {title}
       </Text>
+      {Icon && ico(Icon, primary || danger ? "white" : blue, 18)}
     </Pressable>
   );
   const field = (
@@ -113,36 +225,58 @@ export default function App() {
     value: string,
     set: (s: string) => void,
     secret = false,
+    placeholder = label,
+    Icon?: typeof Sun,
   ) => (
-    <TextInput
-      key={label}
-      value={value}
-      onChangeText={set}
-      placeholder={label}
-      accessibilityLabel={label}
-      placeholderTextColor="#7a8ba5"
-      secureTextEntry={secret}
-      autoCapitalize="none"
-      autoCorrect={false}
-      multiline={label === "Notes"}
-      style={{
-        backgroundColor: paper,
-        color: ink,
-        borderRadius: 12,
-        padding: 15,
-        borderWidth: 1,
-        borderColor: "#819bbc55",
-      }}
-    />
+    <View key={label} style={{ gap: 7 }}>
+      {label !== "Search" && <Text style={txt(13, ink, "Bold")}>{label}</Text>}
+      <View
+        style={{
+          ...row,
+          paddingHorizontal: 14,
+          borderRadius: 15,
+          backgroundColor: paper,
+          borderColor: line,
+          borderWidth: 1,
+        }}
+      >
+        {Icon && ico(Icon, muted, 18)}
+        <TextInput
+          value={value}
+          onChangeText={set}
+          accessibilityLabel={label}
+          secureTextEntry={secret && !show}
+          autoCorrect={false}
+          autoCapitalize="none"
+          keyboardType={label === "Email address" ? "email-address" : "default"}
+          placeholder={placeholder}
+          placeholderTextColor={muted}
+          multiline={label === "Notes"}
+          style={{
+            ...txt(),
+            flex: 1,
+            minHeight: label === "Notes" ? 85 : 51,
+            paddingVertical: 12,
+          }}
+        />
+        {secret && (
+          <Pressable
+            accessibilityLabel="Show or hide password"
+            hitSlop={9}
+            onPress={() => H(!show)}
+          >
+            {ico(show ? EyeOff : Eye, muted)}
+          </Pressable>
+        )}
+      </View>
+    </View>
   );
-  const heading = (s: string) => (
-    <Text style={{ color: ink, fontSize: 26, fontWeight: "800" }}>{s}</Text>
-  );
-  const row = {
-    flexDirection: "row" as const,
-    gap: 8,
-    flexWrap: "wrap" as const,
+  const title = (s: string) => <Text style={txt(28, ink, "Strong")}>{s}</Text>;
+  const toggle = () => {
+    theme(!dark);
+    void Storage.setItem("theme", dark ? "light" : "dark");
   };
+  const sections = Array.from(new Set(v.cards.map((c) => c.section)));
   const cards = v.cards.filter(
     (c) =>
       (!section || c.section === section) &&
@@ -151,228 +285,546 @@ export default function App() {
         .toLowerCase()
         .includes(q.toLowerCase()),
   );
+  const draftMode = v.active && edit !== null;
+  const privacy = () =>
+    Linking.openURL("https://savenest-krishvariya.vercel.app/privacy");
+  const back = () => {
+    T(false);
+    Z(false);
+    C("");
+    H(false);
+    v.say("");
+  };
+  const top = (
+    <View style={{ ...row, justifyContent: "space-between" }}>
+      <View style={row}>
+        <Image source={{ uri: mark }} style={{ width: 37, height: 37 }} />
+        <Text style={txt(22, ink, "Strong")}>SaveNest</Text>
+      </View>
+      <View style={row}>
+        {icon("Switch theme", dark ? Sun : Moon, toggle)}
+        {!!v.owner &&
+          icon(
+            settings ? "Close settings" : "Settings",
+            settings ? X : Settings2,
+            () => (settings ? back() : T(true)),
+          )}
+      </View>
+    </View>
+  );
+  const cover = !v.active && !settings;
+  if (!loaded && !fontError) return <ActivityIndicator style={{ flex: 1 }} />;
   return (
-    <ScrollView
-      style={{ backgroundColor: bg }}
-      contentContainerStyle={{
-        paddingHorizontal: 20,
-        paddingTop: 58,
-        paddingBottom: 80,
-        gap: 14,
-      }}
-      keyboardShouldPersistTaps="handled"
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={{ flex: 1, backgroundColor: cover ? paper : bg }}
     >
       <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
-      <View
-        style={{
-          ...row,
-          alignItems: "center",
-          justifyContent: "space-between",
+      <ScrollView
+        key={
+          settings
+            ? "settings"
+            : !v.owner
+              ? "login"
+              : !v.active
+                ? "key"
+                : draftMode
+                  ? "edit"
+                  : "library"
+        }
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          width: "100%",
+          maxWidth: 650,
+          alignSelf: "center",
+          paddingBottom: 65,
         }}
       >
-        <Text style={{ fontSize: 23, fontWeight: "900", color: blue }}>
-          ◆ SaveNest
-        </Text>
-        {btn(dark ? "Light" : "Dark", () => {
-          theme(!dark);
-          void Storage.setItem("theme", dark ? "light" : "dark");
-        })}
-      </View>
-      <Text style={{ color: ink }}>
-        {db ? "Cloud vault" : "Device only • no cloud sync"}
-      </Text>
-      {v.msg && <Text style={{ color: ink }}>{v.msg}</Text>}
-      {!v.owner ? (
-        <>
-          {heading("Your personal library")}
-          {field("Email", email, E)}
-          {field("Password", pw, P, true)}
-          {btn("Sign in", () => v.auth(email, pw, false), true)}
-          {btn("Create account", () => v.auth(email, pw, true))}
-        </>
-      ) : !v.active ? (
-        <>
-          {heading("Unlock your vault")}
-          <Text style={{ color: ink }}>
-            Use the same key on every device. Keep a copy in your password
-            manager. Lost keys cannot be recovered.
-          </Text>
-          {fresh ? (
-            <Text selectable style={{ color: blue, fontSize: 18 }}>
-              {k}
-            </Text>
-          ) : (
-            field("Vault key", k, K, true)
-          )}
-          {btn(
-            fresh ? "I saved my key • create vault" : "Unlock",
-            () => v.unlock(k, fresh),
-            true,
-          )}
-          {btn(fresh ? "Use existing key" : "Generate new vault key", () => {
-            K(fresh ? "" : v.generate());
-            F(!fresh);
-          })}
-          {db &&
-            btn("Sign out", () => {
-              lock();
-              void db.auth.signOut();
-            })}
-        </>
-      ) : edit !== null ? (
-        <>
-          {heading(edit ? "Edit item" : "New item")}
-          {(
-            ["url", "title", "section", "notes", "tags", "preview"] as const
-          ).map((x, i) =>
-            field(
-              [
-                "Link",
-                "Title",
-                "Section • automatic if empty",
-                "Notes",
-                "Tags",
-                "Preview image URL",
-              ][i],
-              draft[x],
-              (s) => D({ ...draft, [x]: s }),
-            ),
-          )}
-          {btn(draft.name || "Attach file • up to 400 KB", () =>
-            v.run(async () => {
-              const r = await Picker.getDocumentAsync();
-              if (r.canceled) return;
-              const a = r.assets[0];
-              if (!a.size || a.size > 400000)
-                throw Error("Choose a file up to 400 KB");
-              D({
-                ...draft,
-                name: a.name,
-                file: await FS.readAsStringAsync(a.uri, {
-                  encoding: FS.EncodingType.Base64,
-                }),
-              });
-            }),
-          )}
-          {btn(
-            "Save securely",
-            () =>
-              v.run(async () => {
-                await v.save(draft, edit || undefined);
-                M(null);
-                D(blank);
-                Q("");
-                S("");
-              }),
-            true,
-          )}
-          {btn("Cancel", () => {
-            M(null);
-            D(blank);
-          })}
-        </>
-      ) : (
-        <>
-          {heading("My library")}
-          <View style={row}>
-            {btn("+ Save item", () => M(""), true)}
-            {btn("Lock", lock)}
-            {btn(images ? "Hide images" : "Load remote images", () =>
-              I(!images),
-            )}
-          </View>
-          {field("Search your library", q, Q)}
-          <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
-            {["", ...new Set(v.cards.map((c) => c.section))].map((x) =>
-              btn(x || "All", () => S(x), x === section),
-            )}
-          </ScrollView>
-          {!cards.length && (
-            <Text style={{ color: ink }}>
-              No items here. Save a link, video or note.
+        {cover ? (
+          <ImageBackground
+            source={{ uri: lake }}
+            imageStyle={{ opacity: dark ? 0.66 : 1 }}
+            style={{
+              height: Math.min(325, width * 0.73),
+              paddingTop: 51,
+              paddingHorizontal: 23,
+              backgroundColor: "#082151",
+            }}
+            resizeMode="cover"
+          >
+            {top}
+          </ImageBackground>
+        ) : (
+          <View style={{ paddingHorizontal: 21, paddingTop: 53 }}>{top}</View>
+        )}
+        <View
+          style={{
+            padding: 22,
+            paddingTop: cover ? 30 : 24,
+            gap: 17,
+            backgroundColor: cover ? paper : bg,
+            borderTopLeftRadius: cover ? 30 : 0,
+            borderTopRightRadius: cover ? 30 : 0,
+            marginTop: cover ? -28 : 0,
+          }}
+        >
+          {!!v.msg && (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{
+                ...txt(14, ink),
+                padding: 14,
+                backgroundColor: tint,
+                borderRadius: 14,
+              }}
+            >
+              {v.msg}
             </Text>
           )}
-          {cards.map((c, i) => (
-            <React.Fragment key={c.id}>
-              <View
-                style={{
-                  backgroundColor: paper,
-                  padding: 18,
-                  borderRadius: 18,
-                  gap: 9,
+          {settings && v.owner ? (
+            <>
+              {title("Settings")}
+              <View style={panel}>
+                <Text style={txt(17, ink, "Bold")}>Privacy & account</Text>
+                {v.active &&
+                  btn(
+                    "Lock vault",
+                    () => {
+                      back();
+                      lock();
+                    },
+                    false,
+                    LockKeyhole,
+                  )}
+                {v.active &&
+                  btn(
+                    images ? "Hide remote previews" : "Show remote previews",
+                    () => I(!images),
+                    false,
+                    Pic,
+                  )}
+                <Text style={txt(13, muted)}>
+                  Remote previews contact image hosts. Your vault key stays on
+                  your device.
+                </Text>
+                {btn("Privacy policy", privacy, false, ArrowUpRight)}
+                {btn(
+                  "Sign out",
+                  () => {
+                    back();
+                    lock();
+                    void db?.auth.signOut();
+                  },
+                  false,
+                  LogOut,
+                )}
+              </View>
+              {deleting ? (
+                <View style={panel}>
+                  <Text style={txt(16, ink, "Bold")}>
+                    Permanently delete your account?
+                  </Text>
+                  <Text style={txt(14, muted)}>
+                    Your encrypted library will be removed from all devices.
+                    This cannot be undone.
+                  </Text>
+                  {field("Confirm password", confirm, C, true)}
+                  {btn(
+                    "Delete permanently",
+                    () =>
+                      Alert.alert(
+                        "Delete your account?",
+                        "All saved items will be lost.",
+                        [
+                          { text: "Cancel" },
+                          {
+                            text: "Delete",
+                            style: "destructive",
+                            onPress: () =>
+                              void v.run(async () => {
+                                await closeAccount(db, confirm);
+                                back();
+                                lock();
+                              }),
+                          },
+                        ],
+                      ),
+                    false,
+                    Trash2,
+                    true,
+                  )}
+                  {btn("Cancel", back)}
+                </View>
+              ) : (
+                <Pressable onPress={() => Z(true)}>
+                  <Text style={txt(14, dark ? "#ff97aa" : "#b62f47", "Bold")}>
+                    Delete account
+                  </Text>
+                </Pressable>
+              )}
+            </>
+          ) : !v.owner ? (
+            <>
+              <View style={{ gap: 6 }}>
+                {title(signup ? "Create an account" : "Welcome back")}
+                <Text style={txt(15, muted)}>
+                  {signup
+                    ? "Start a private library for your links, files and ideas."
+                    : "Sign in to your personal library."}
+                </Text>
+              </View>
+              {field("Email address", email, E, false, "you@example.com", Mail)}
+              {field(
+                "Password",
+                pw,
+                P,
+                true,
+                signup ? "Choose a password" : "Enter your password",
+                LockKeyhole,
+              )}
+              {btn(
+                v.busy ? "Please wait…" : signup ? "Create account" : "Sign in",
+                () => {
+                  H(false);
+                  void v.auth(email, pw, signup);
+                },
+                true,
+                ArrowRight,
+              )}
+              <Pressable
+                onPress={() => {
+                  U(!signup);
+                  v.say("");
+                  H(false);
                 }}
               >
-                {images && !!c.preview && (
-                  <Image
-                    source={{ uri: c.preview }}
-                    style={{ height: 156, borderRadius: 10 }}
-                  />
-                )}
-                <Text style={{ color: blue, fontWeight: "700" }}>
-                  {c.section} {c.tags}
-                </Text>
-                <Text style={{ color: ink, fontWeight: "700", fontSize: 19 }}>
-                  {c.title}
-                </Text>
-                {!!c.notes && (
-                  <Text selectable style={{ color: ink }}>
-                    {c.notes}
+                <Text style={{ ...txt(14, muted), textAlign: "center" }}>
+                  {signup ? "Already a member? " : "New to SaveNest? "}
+                  <Text style={txt(14, blue, "Bold")}>
+                    {signup ? "Sign in" : "Create account"}
                   </Text>
-                )}
-                {!!c.url && (
-                  <Text
-                    selectable
-                    style={{ color: blue }}
-                    onPress={() => Linking.openURL(c.url)}
-                  >
-                    {c.url}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={privacy}
+                style={{ ...row, justifyContent: "center", marginTop: 10 }}
+              >
+                {ico(ShieldCheck, muted, 16)}
+                <Text style={txt(12, muted)}>
+                  Encrypted library · Privacy policy
+                </Text>
+              </Pressable>
+            </>
+          ) : !v.active ? (
+            <>
+              {title(fresh ? "Keep your key safe" : "Unlock your vault")}
+              <Text style={txt(15, muted)}>
+                Use one key on all your devices. Save it in a password manager.
+                A lost key cannot be recovered.
+              </Text>
+              {fresh ? (
+                <View style={panel}>
+                  <Text selectable style={txt(15)}>
+                    {k}
                   </Text>
-                )}
-                {!!c.file &&
-                  btn("Export " + c.name, () =>
-                    v.run(async () => {
-                      const access =
-                        await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
-                      if (access.granted) {
-                        const uri =
-                          await FS.StorageAccessFramework.createFileAsync(
-                            access.directoryUri,
-                            c.name || "file",
-                            "application/octet-stream",
-                          );
-                        await FS.writeAsStringAsync(uri, c.file!, {
-                          encoding: FS.EncodingType.Base64,
-                        });
-                      }
-                    }),
-                  )}
-                <View style={row}>
-                  {btn("Edit", () => {
-                    D(c);
-                    M(c.id);
-                  })}
-                  {btn("Delete", () =>
-                    Alert.alert("Delete this item?", c.title, [
-                      { text: "Cancel" },
-                      {
-                        text: "Delete",
-                        onPress: () => void v.run(() => v.remove(c.id)),
-                      },
-                    ]),
+                  {btn(
+                    copied ? "Copied" : "Copy key",
+                    async () => {
+                      await Clip.setStringAsync(k);
+                      B(true);
+                    },
+                    false,
+                    copied ? Check : Copy,
                   )}
                 </View>
-              </View>
-              {ads && (i + 1) % 5 === 0 && i + 1 < cards.length && (
-                <BannerAd
-                  unitId={process.env.EXPO_PUBLIC_BANNER_ID || TestIds.BANNER}
-                  size={BannerAdSize.BANNER}
-                  requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-                />
+              ) : (
+                field(
+                  "Vault key",
+                  k,
+                  K,
+                  true,
+                  "Paste your 64-character key",
+                  KeyRound,
+                )
               )}
-            </React.Fragment>
-          ))}
-        </>
-      )}
-    </ScrollView>
+              {btn(
+                fresh ? "I saved my key • Create vault" : "Unlock vault",
+                () => {
+                  H(false);
+                  void v.unlock(k, fresh);
+                },
+                true,
+                ArrowRight,
+              )}
+              {btn(fresh ? "Use existing key" : "Create a new vault", () => {
+                K(fresh ? "" : v.generate());
+                F(!fresh);
+                B(false);
+                v.say("");
+              })}
+            </>
+          ) : edit !== null ? (
+            <>
+              <View style={row}>
+                {icon("Cancel", ChevronLeft, () => {
+                  M(null);
+                  D(blank);
+                })}
+                {title(edit ? "Edit item" : "New item")}
+              </View>
+              {(
+                ["url", "title", "section", "notes", "tags", "preview"] as const
+              ).map((x, i) =>
+                field(
+                  ["Link", "Title", "Collection", "Notes", "Tags", "Image URL"][
+                    i
+                  ],
+                  draft[x],
+                  (s) => D({ ...draft, [x]: s }),
+                  false,
+                  [
+                    "https://",
+                    "Give it a name",
+                    "Auto-detect from link",
+                    "Add a thought…",
+                    "Design, research",
+                    "Optional thumbnail",
+                  ][i],
+                ),
+              )}
+              {btn(draft.name || "Attach file • up to 400 KB", () =>
+                v.run(async () => {
+                  const r = await Picker.getDocumentAsync();
+                  if (r.canceled) return;
+                  const a = r.assets[0];
+                  if (!a.size || a.size > 400000)
+                    throw Error("Choose a file up to 400 KB");
+                  D({
+                    ...draft,
+                    name: a.name,
+                    file: await FS.readAsStringAsync(a.uri, {
+                      encoding: FS.EncodingType.Base64,
+                    }),
+                  });
+                }),
+              )}
+              {btn(
+                "Save to library",
+                () =>
+                  v.run(async () => {
+                    await v.save(draft, edit || undefined);
+                    M(null);
+                    D(blank);
+                    Q("");
+                    S("");
+                  }),
+                true,
+                Bookmark,
+              )}
+            </>
+          ) : (
+            <>
+              <View style={{ ...row, justifyContent: "space-between" }}>
+                <View>
+                  {title("My library")}
+                  <Text style={txt(13, muted)}>
+                    {v.cards.length} items · {sections.length} collections
+                  </Text>
+                </View>
+                {btn("Save", () => M(""), true, Plus)}
+              </View>
+              {field("Search", q, Q, false, "Search your library", Search)}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+              >
+                {["", ...sections].map((s) => (
+                  <Pressable
+                    key={s}
+                    onPress={() => S(s)}
+                    style={{
+                      ...row,
+                      backgroundColor: s === section ? accent : paper,
+                      borderRadius: 20,
+                      paddingHorizontal: 16,
+                      paddingVertical: 10,
+                    }}
+                  >
+                    {ico(
+                      s ? Folder : Bookmark,
+                      s === section ? "white" : muted,
+                      16,
+                    )}
+                    <Text
+                      style={txt(13, s === section ? "white" : ink, "Bold")}
+                    >
+                      {s || "All items"}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              {!cards.length && (
+                <View style={{ ...panel, padding: 0, overflow: "hidden" }}>
+                  <Image
+                    source={{ uri: lake }}
+                    style={{ width: "100%", height: 152 }}
+                  />
+                  <View style={{ gap: 12, padding: 20, paddingTop: 5 }}>
+                    <Text style={txt(21, ink, "Strong")}>
+                      {v.cards.length ? "No matches" : "Make this space yours"}
+                    </Text>
+                    <Text style={txt(15, muted)}>
+                      {v.cards.length
+                        ? "Try a different search or collection."
+                        : "Save a video, a useful link or a quick note. We’ll sort it into a collection."}
+                    </Text>
+                    {btn(
+                      v.cards.length ? "Clear filters" : "Save your first item",
+                      () => {
+                        if (v.cards.length) {
+                          Q("");
+                          S("");
+                        } else M("");
+                      },
+                      true,
+                      Plus,
+                    )}
+                  </View>
+                </View>
+              )}
+              {cards.map((c, i) => (
+                <React.Fragment key={c.id}>
+                  <View style={panel}>
+                    {images && !!c.preview && (
+                      <Image
+                        source={{ uri: c.preview }}
+                        style={{ height: 156, borderRadius: 14 }}
+                      />
+                    )}
+                    <View style={row}>
+                      <View
+                        style={{
+                          backgroundColor: tint,
+                          padding: 12,
+                          borderRadius: 14,
+                        }}
+                      >
+                        {ico(
+                          c.file
+                            ? Paperclip
+                            : c.section === "Videos"
+                              ? Play
+                              : c.url
+                                ? Link2
+                                : FileText,
+                        )}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={txt(12, blue, "Bold")}>{c.section}</Text>
+                        <Text style={txt(18, ink, "Strong")}>{c.title}</Text>
+                      </View>
+                      {!!c.url &&
+                        icon(
+                          "Open link",
+                          ArrowUpRight,
+                          () => void Linking.openURL(c.url),
+                          blue,
+                        )}
+                    </View>
+                    {!!c.notes && (
+                      <Text selectable style={txt(15, ink)}>
+                        {c.notes}
+                      </Text>
+                    )}
+                    {!!c.url && (
+                      <Text
+                        selectable
+                        numberOfLines={1}
+                        style={txt(14, blue)}
+                        onPress={() => Linking.openURL(c.url)}
+                      >
+                        {c.url}
+                      </Text>
+                    )}
+                    {!!c.file &&
+                      btn("Export " + c.name, () =>
+                        v.run(async () => {
+                          const access =
+                            await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
+                          if (access.granted) {
+                            const uri =
+                              await FS.StorageAccessFramework.createFileAsync(
+                                access.directoryUri,
+                                c.name || "file",
+                                "application/octet-stream",
+                              );
+                            await FS.writeAsStringAsync(uri, c.file!, {
+                              encoding: FS.EncodingType.Base64,
+                            });
+                          }
+                        }),
+                      )}
+                    <View
+                      style={{
+                        ...row,
+                        borderTopWidth: 1,
+                        borderColor: line,
+                        paddingTop: 12,
+                      }}
+                    >
+                      <Text style={{ ...txt(13, muted), flex: 1 }}>
+                        {c.tags || "Saved privately"}
+                      </Text>
+                      {icon("Edit item", Pencil, () => {
+                        D(c);
+                        M(c.id);
+                      })}
+                      {icon(
+                        "Delete item",
+                        Trash2,
+                        () =>
+                          Alert.alert("Delete item?", c.title, [
+                            { text: "Cancel" },
+                            {
+                              text: "Delete",
+                              style: "destructive",
+                              onPress: () => void v.run(() => v.remove(c.id)),
+                            },
+                          ]),
+                        muted,
+                      )}
+                    </View>
+                  </View>
+                  {ads &&
+                    (i + 1) % 5 === 0 &&
+                    i + 1 < cards.length &&
+                    width >= 340 && (
+                      <View
+                        style={{
+                          alignItems: "center",
+                          marginVertical: 10,
+                          gap: 6,
+                        }}
+                      >
+                        <Text style={txt(11, muted)}>Advertisement</Text>
+                        <BannerAd
+                          unitId={
+                            process.env.EXPO_PUBLIC_BANNER_ID || TestIds.BANNER
+                          }
+                          size={BannerAdSize.BANNER}
+                          requestOptions={{
+                            requestNonPersonalizedAdsOnly: true,
+                          }}
+                        />
+                      </View>
+                    )}
+                </React.Fragment>
+              ))}
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

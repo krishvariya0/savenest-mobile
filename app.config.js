@@ -2,8 +2,8 @@ module.exports = {
   name: "SaveNest",
   slug: "savenest",
   scheme: "savenest",
-  version: "1.0.0",
-  android: { package: "me.krishvariya.savenest" },
+  version: "1.1.0", icon: "./launcher.png",
+  android: { versionCode: 2, allowBackup:false, blockedPermissions:["android.permission.SYSTEM_ALERT_WINDOW","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE"], package: "me.krishvariya.savenest" },
   ios: { bundleIdentifier: "me.krishvariya.savenest" },
   plugins: [
     [

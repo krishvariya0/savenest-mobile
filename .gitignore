@@ -8,3 +8,10 @@ dist
 *.keystore
 *.jks
 test-out
+launcher.png
+*.p12
+*.pem
+*.aab
+*.apk
+*password*
+credentials.json
