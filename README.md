@@ -2,7 +2,7 @@
 
 Run npm ci, npm test and npx expo run:android with JDK 17 and Android SDK 36. Use npx eas-cli build --platform android --profile preview for internal APK distribution. Production builds need your own signing credentials. Never distribute a debug-signed build as a store release.
 
-The app targets the SaveNest project using its public client configuration. For a different project, copy .env.example to .env, fill both public Supabase values, and run schema.sql from savenest-web on a fresh database. Allow savenest://auth in Supabase. Configure Google OAuth in Supabase before enabling Google login. Use only public client keys here.
+The app targets the SaveNest project using its public client configuration. For a different project, copy .env.example to .env, fill both public Supabase values, and run schema.sql from savenest-web on a fresh database. Login is email-only. Use only public client keys here.
 
 Generate a vault key once and back it up privately. Paste the same key on each device. Losing it permanently prevents access. Account identity, timestamps, sizes and opaque record IDs remain visible. Remote thumbnails contact image hosts when enabled. Video URLs and files up to 400 KB are supported. Sync refreshes full records. Test on real devices with two accounts before launch. Sessions are in memory on mobile.
 

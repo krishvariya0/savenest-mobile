@@ -13,7 +13,6 @@ import {
   StatusBar,
 } from "react-native";
 import { getRandomBytes } from "expo-crypto";
-import * as Browser from "expo-web-browser";
 import * as Picker from "expo-document-picker";
 import * as FS from "expo-file-system/legacy";
 import Storage from "@react-native-async-storage/async-storage";
@@ -34,7 +33,6 @@ const { db, useVault } = setup(
   Storage,
   true,
 );
-const redirectTo = "savenest://auth";
 export default function App() {
   const v = useVault(),
     [dark, theme] = useState(false),
@@ -191,26 +189,6 @@ export default function App() {
           {field("Password", pw, P, true)}
           {btn("Sign in", () => v.auth(email, pw, false), true)}
           {btn("Create account", () => v.auth(email, pw, true))}
-          {btn("Continue with Google", () =>
-            v.run(async () => {
-              if (!db) return;
-              const { data, error } = await db.auth.signInWithOAuth({
-                provider: "google",
-                options: { redirectTo, skipBrowserRedirect: true },
-              });
-              if (error) throw error;
-              const res = await Browser.openAuthSessionAsync(
-                data.url,
-                redirectTo,
-              );
-              if (res.type === "success") {
-                const code = new URL(res.url).searchParams.get("code");
-                if (!code) throw Error("Missing sign-in code");
-                const result = await db.auth.exchangeCodeForSession(code);
-                if (result.error) throw result.error;
-              }
-            }),
-          )}
         </>
       ) : !v.active ? (
         <>
