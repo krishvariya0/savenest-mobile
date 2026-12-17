@@ -1,1 +1,19 @@
-{"build":{"preview":{"distribution":"internal","android":{"buildType":"apk"}},"production":{"android":{"buildType":"app-bundle"}}}}
+{
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "ADMOB_ANDROID_APP_ID": "ca-app-pub-1880734309535029~5988208595",
+        "EXPO_PUBLIC_BANNER_ID": "ca-app-pub-1880734309535029/7484802297"
+      }
+    }
+  }
+}

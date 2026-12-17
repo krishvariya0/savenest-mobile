@@ -7,3 +7,5 @@ The app targets the SaveNest project using its public client configuration. For 
 Generate a vault key once and back it up privately. Paste the same key on each device. Losing it permanently prevents access. Account identity, timestamps, sizes and opaque record IDs remain visible. Remote thumbnails contact image hosts when enabled. Video URLs and files up to 400 KB are supported. Sync refreshes full records. Test on real devices with two accounts before launch. Sessions are in memory on mobile.
 
 AdMob uses test IDs by default. Supply the app ID and platform banner unit together for production, configure consent messages and review privacy disclosures. A banner appears after five items when another item follows. Android file export is platform-specific.
+
+The Android production EAS profile supplies the SaveNest AdMob application and banner IDs. The preview profile uses Google test inventory. Complete the payment profile, store listing and Google review before monetization. Do not use production ad units for development.
