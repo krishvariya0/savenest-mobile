@@ -1,0 +1,10 @@
+node_modules
+.env*
+!.env.example
+.expo
+android
+ios
+dist
+*.keystore
+*.jks
+test-out
