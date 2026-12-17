@@ -1,4 +1,4 @@
-# SaveNest 1.1 release testing
+# SaveNest 1.2 release testing
 
 Use Node 22 or 24, npm ci and npm test. Use your own verified test account and a fresh vault key. Never paste real user passwords, private upload keys or recovery keys in GitHub. Public values ship in the client.
 
@@ -24,3 +24,9 @@ Use Node 22 or 24, npm ci and npm test. Use your own verified test account and a
 3. Test an unrelated account for isolation. Only use a disposable account for account deletion. Sign out and check that the library is hidden.
 4. Open a normal web page. Select text, open the clipper and review the draft in the web client. Check the thumbnail and collection. Check privileged pages are blocked.
 5. Confirm Google consent and banner behavior after at least six items on a supported device. Use test ads only during development. Check offline and reconnect behavior.
+
+## Android 13 checks
+
+- Transfer the complete APK to Downloads. Use the extracted .apk if your browser changes the file type. Do not open the ZIP or AAB as an installer.
+- Check bottom navigation with gesture and three-button navigation. Search opens the keyboard. Back should clear the query, close an open collection, prompt before discarding edits and lock from the library root.
+- Run npm start with Expo Go SDK 54 and confirm the login screen is accessible without the AdMob bridge.

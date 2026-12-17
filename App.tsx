@@ -7,6 +7,8 @@ import {
   ActivityIndicator,
 } from "react-native";
 import {
+  Library,
+  ChevronRight,
   Sun,
   Moon,
   ArrowRight,
@@ -44,6 +46,8 @@ import { closeAccount } from "./account";
 import * as Clip from "expo-clipboard";
 import React, { useState, useEffect } from "react";
 import {
+  BackHandler,
+  Keyboard,
   AppState,
   Linking,
   ScrollView,
@@ -59,12 +63,12 @@ import { getRandomBytes } from "expo-crypto";
 import * as Picker from "expo-document-picker";
 import * as FS from "expo-file-system/legacy";
 import Storage from "@react-native-async-storage/async-storage";
-import Ads, {
-  BannerAd,
-  BannerAdSize,
-  TestIds,
-  AdsConsent,
-} from "react-native-google-mobile-ads";
+import { LibraryBanner, prepareAds, isExpoGo } from "./AdsGate";
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { backAction, type Page, type Screen } from "./navigation";
 import { setup } from "./store";
 import { blank } from "./vault";
 const { db, useVault } = setup(
@@ -77,6 +81,29 @@ const { db, useVault } = setup(
   true,
 );
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <SaveNest />
+    </SafeAreaProvider>
+  );
+}
+function SaveNest() {
+  const insets = useSafeAreaInsets();
+  const [page, setPage] = useState<Page>("Library");
+  const [keyboard, keyboardVisible] = useState(false);
+  useEffect(() => {
+    const start = Keyboard.addListener("keyboardDidShow", () =>
+      keyboardVisible(true),
+    );
+    const end = Keyboard.addListener("keyboardDidHide", () =>
+      keyboardVisible(false),
+    );
+    return () => {
+      start.remove();
+      end.remove();
+    };
+  }, []);
+
   const v = useVault(),
     [dark, theme] = useState(false),
     [email, E] = useState(""),
@@ -94,6 +121,10 @@ export default function App() {
     bg = dark ? "#081629" : "#f0f6ff",
     blue = dark ? "#92bdff" : "#1558df";
   function reset() {
+    setPage("Library");
+    H(false);
+    U(false);
+    B(false);
     K("");
     F(false);
     P("");
@@ -116,17 +147,19 @@ export default function App() {
     return () => sub.remove();
   }, []);
   useEffect(() => {
+    let mounted = true;
+    A(false);
     if (v.active) {
       reset();
-      AdsConsent.gatherConsent()
-        .then((c) => {
-          if (c.canRequestAds)
-            Ads()
-              .initialize()
-              .then(() => A(true));
+      void prepareAds()
+        .then((ok) => {
+          if (mounted) A(ok);
         })
-        .catch(() => A(false));
+        .catch(() => {});
     }
+    return () => {
+      mounted = false;
+    };
   }, [v.active]);
   const [signup, U] = useState(false),
     [settings, T] = useState(false),
@@ -242,6 +275,7 @@ export default function App() {
       >
         {Icon && ico(Icon, muted, 18)}
         <TextInput
+          autoFocus={label === "Search" && page === "Search"}
           value={value}
           onChangeText={set}
           accessibilityLabel={label}
@@ -295,6 +329,114 @@ export default function App() {
     H(false);
     v.say("");
   };
+  const cancelEdit = () => {
+    const discard = () => {
+      M(null);
+      D(blank);
+      v.say("");
+    };
+    const initial = edit ? v.cards.find((item) => item.id === edit) : blank;
+    if (
+      initial &&
+      Object.keys(draft).every(
+        (key) =>
+          draft[key as keyof typeof draft] ===
+          initial[key as keyof typeof draft],
+      )
+    )
+      discard();
+    else
+      Alert.alert("Discard changes?", "Your unsaved changes will be lost.", [
+        { text: "Keep editing", style: "cancel" },
+        { text: "Discard", style: "destructive", onPress: discard },
+      ]);
+  };
+  const navigate = (target: Screen) => {
+    Keyboard.dismiss();
+    back();
+    if (target === "Settings") {
+      T(true);
+      return;
+    }
+    if (target === "Add") {
+      D({ ...blank, section });
+      M("");
+      return;
+    }
+    Q("");
+    S("");
+    setPage(target);
+  };
+  const goBack = () => {
+    const action = backAction({
+      busy: v.busy,
+      active: v.active,
+      owner: !!v.owner,
+      settings,
+      deleting,
+      editing: draftMode,
+      page,
+      signup,
+      fresh,
+      query: q,
+      section,
+    });
+    switch (action) {
+      case "exit":
+        return false;
+      case "wait":
+        return true;
+      case "close-settings":
+        back();
+        break;
+      case "cancel-delete":
+        Z(false);
+        C("");
+        H(false);
+        v.say("");
+        break;
+      case "sign-in":
+        U(false);
+        P("");
+        H(false);
+        v.say("");
+        break;
+      case "existing-key":
+        K("");
+        F(false);
+        B(false);
+        v.say("");
+        break;
+      case "cancel-edit":
+        cancelEdit();
+        break;
+      case "clear-search":
+        Q("");
+        break;
+      case "clear-section":
+        S("");
+        break;
+      case "home":
+        navigate("Library");
+        break;
+      case "lock":
+        lock();
+        break;
+    }
+    return true;
+  };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", goBack);
+    return () => sub.remove();
+  });
+  const tabs = [
+    ["Library", Library],
+    ["Collections", Folder],
+    ["Add", Plus],
+    ["Search", Search],
+    ["Settings", Settings2],
+  ] as const;
+  const current = settings ? "Settings" : page;
   const top = (
     <View style={{ ...row, justifyContent: "space-between" }}>
       <View style={row}>
@@ -303,7 +445,12 @@ export default function App() {
       </View>
       <View style={row}>
         {icon("Switch theme", dark ? Sun : Moon, toggle)}
+        {v.active &&
+          !settings &&
+          !draftMode &&
+          icon("Lock vault", LockKeyhole, lock)}
         {!!v.owner &&
+          (!v.active || settings) &&
           icon(
             settings ? "Close settings" : "Settings",
             settings ? X : Settings2,
@@ -330,14 +477,14 @@ export default function App() {
                 ? "key"
                 : draftMode
                   ? "edit"
-                  : "library"
+                  : page + section
         }
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           width: "100%",
           maxWidth: 650,
           alignSelf: "center",
-          paddingBottom: 65,
+          paddingBottom: insets.bottom + 30,
         }}
       >
         {cover ? (
@@ -346,7 +493,7 @@ export default function App() {
             imageStyle={{ opacity: dark ? 0.66 : 1 }}
             style={{
               height: Math.min(325, width * 0.73),
-              paddingTop: 51,
+              paddingTop: insets.top + 17,
               paddingHorizontal: 23,
               backgroundColor: "#082151",
             }}
@@ -355,7 +502,9 @@ export default function App() {
             {top}
           </ImageBackground>
         ) : (
-          <View style={{ paddingHorizontal: 21, paddingTop: 53 }}>{top}</View>
+          <View style={{ paddingHorizontal: 21, paddingTop: insets.top + 17 }}>
+            {top}
+          </View>
         )}
         <View
           style={{
@@ -383,7 +532,15 @@ export default function App() {
           )}
           {settings && v.owner ? (
             <>
-              {title("Settings")}
+              <View style={row}>
+                {icon("Back", ChevronLeft, goBack)}
+                {title("Settings")}
+              </View>
+              {isExpoGo && (
+                <Text style={txt(13, muted)}>
+                  Expo Go preview · Ads disabled
+                </Text>
+              )}
               <View style={panel}>
                 <Text style={txt(17, ink, "Bold")}>Privacy & account</Text>
                 {v.active &&
@@ -566,10 +723,7 @@ export default function App() {
           ) : edit !== null ? (
             <>
               <View style={row}>
-                {icon("Cancel", ChevronLeft, () => {
-                  M(null);
-                  D(blank);
-                })}
+                {icon("Back", ChevronLeft, goBack)}
                 {title(edit ? "Edit item" : "New item")}
               </View>
               {(
@@ -613,6 +767,7 @@ export default function App() {
                 () =>
                   v.run(async () => {
                     await v.save(draft, edit || undefined);
+                    setPage("Library");
                     M(null);
                     D(blank);
                     Q("");
@@ -622,48 +777,105 @@ export default function App() {
                 Bookmark,
               )}
             </>
+          ) : page === "Collections" && !section ? (
+            <>
+              {title("Collections")}
+              <Text style={txt(14, muted)}>
+                Browse by collection or add an item to start a new one.
+              </Text>
+              {!sections.length &&
+                btn("Save your first item", () => navigate("Add"), true, Plus)}
+              {sections.map((name) => (
+                <Pressable
+                  key={name}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    S(name);
+                    Q("");
+                  }}
+                  style={({ pressed }) => ({
+                    ...panel,
+                    ...row,
+                    opacity: pressed ? 0.65 : 1,
+                  })}
+                >
+                  <View
+                    style={{
+                      backgroundColor: tint,
+                      padding: 13,
+                      borderRadius: 14,
+                    }}
+                  >
+                    {ico(Folder)}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={2} style={txt(17, ink, "Strong")}>
+                      {name}
+                    </Text>
+                    <Text style={txt(13, muted)}>
+                      {v.cards.filter((c) => c.section === name).length} saved
+                    </Text>
+                  </View>
+                  {ico(ChevronRight, muted)}
+                </Pressable>
+              ))}
+            </>
           ) : (
             <>
               <View style={{ ...row, justifyContent: "space-between" }}>
-                <View>
-                  {title("My library")}
+                {page === "Collections" &&
+                  icon("Back to collections", ChevronLeft, () => {
+                    S("");
+                    Q("");
+                  })}
+                <View style={{ flex: 1 }}>
+                  {title(
+                    page === "Search"
+                      ? "Search"
+                      : page === "Collections"
+                        ? section
+                        : "My library",
+                  )}
                   <Text style={txt(13, muted)}>
                     {v.cards.length} items · {sections.length} collections
                   </Text>
                 </View>
-                {btn("Save", () => M(""), true, Plus)}
+                {page === "Library" &&
+                  btn("Save", () => navigate("Add"), true, Plus)}
               </View>
               {field("Search", q, Q, false, "Search your library", Search)}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8 }}
-              >
-                {["", ...sections].map((s) => (
-                  <Pressable
-                    key={s}
-                    onPress={() => S(s)}
-                    style={{
-                      ...row,
-                      backgroundColor: s === section ? accent : paper,
-                      borderRadius: 20,
-                      paddingHorizontal: 16,
-                      paddingVertical: 10,
-                    }}
-                  >
-                    {ico(
-                      s ? Folder : Bookmark,
-                      s === section ? "white" : muted,
-                      16,
-                    )}
-                    <Text
-                      style={txt(13, s === section ? "white" : ink, "Bold")}
+              {page !== "Collections" && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8 }}
+                >
+                  {["", ...sections].map((s) => (
+                    <Pressable
+                      key={s}
+                      onPress={() => S(s)}
+                      style={{
+                        ...row,
+                        backgroundColor: s === section ? accent : paper,
+                        borderRadius: 20,
+                        paddingHorizontal: 16,
+                        paddingVertical: 10,
+                      }}
                     >
-                      {s || "All items"}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
+                      {ico(
+                        s ? Folder : Bookmark,
+                        s === section ? "white" : muted,
+                        16,
+                      )}
+                      <Text
+                        style={txt(13, s === section ? "white" : ink, "Bold")}
+                      >
+                        {s || "All items"}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              )}
               {!cards.length && (
                 <View style={{ ...panel, padding: 0, overflow: "hidden" }}>
                   <Image
@@ -685,7 +897,7 @@ export default function App() {
                         if (v.cards.length) {
                           Q("");
                           S("");
-                        } else M("");
+                        } else navigate("Add");
                       },
                       true,
                       Plus,
@@ -808,15 +1020,7 @@ export default function App() {
                         }}
                       >
                         <Text style={txt(11, muted)}>Advertisement</Text>
-                        <BannerAd
-                          unitId={
-                            process.env.EXPO_PUBLIC_BANNER_ID || TestIds.BANNER
-                          }
-                          size={BannerAdSize.BANNER}
-                          requestOptions={{
-                            requestNonPersonalizedAdsOnly: true,
-                          }}
-                        />
+                        <LibraryBanner />
                       </View>
                     )}
                 </React.Fragment>
@@ -825,6 +1029,77 @@ export default function App() {
           )}
         </View>
       </ScrollView>
+      {v.active && !draftMode && !keyboard && (
+        <View
+          accessibilityRole="tablist"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            paddingTop: 8,
+            paddingBottom: Math.max(insets.bottom, 10),
+            backgroundColor: paper,
+            borderTopColor: line,
+            borderTopWidth: 1,
+          }}
+        >
+          {tabs.map(([name, Icon]) => {
+            const selected = name === current,
+              add = name === "Add";
+            return (
+              <Pressable
+                key={name}
+                disabled={v.busy}
+                accessibilityRole={add ? "button" : "tab"}
+                accessibilityLabel={add ? "Add item" : name}
+                accessibilityState={{ selected }}
+                onPress={() => navigate(name)}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  alignItems: "center",
+                  minHeight: 54,
+                  justifyContent: "center",
+                  opacity: pressed ? 0.65 : 1,
+                  gap: 4,
+                })}
+              >
+                <View
+                  style={{
+                    backgroundColor: add
+                      ? accent
+                      : selected
+                        ? tint
+                        : "transparent",
+                    height: add ? 48 : 31,
+                    width: add ? 48 : 49,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: add ? 17 : 13,
+                  }}
+                >
+                  {ico(
+                    Icon,
+                    add ? "white" : selected ? blue : muted,
+                    add ? 25 : 21,
+                  )}
+                </View>
+                {!add && (
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={txt(
+                      width < 370 ? 10 : 11,
+                      selected ? blue : muted,
+                      "Bold",
+                    )}
+                  >
+                    {name}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
