@@ -16,6 +16,7 @@ module.exports = {
   },
   ios: { bundleIdentifier: "me.krishvariya.savenest" },
   plugins: [
+    "expo-web-browser",
     [
       "react-native-google-mobile-ads",
       {

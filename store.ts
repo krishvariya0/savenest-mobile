@@ -19,7 +19,7 @@ export function setup(
           auth: {
             persistSession: !native,
             detectSessionInUrl: !native,
-            flowType: "pkce",
+            flowType: native ? "implicit" : "pkce",
           },
         })
       : null;
