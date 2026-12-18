@@ -2,7 +2,7 @@
 
 ## Run locally with Expo Go
 
-Use Node 22 or 24 and [Expo Go for SDK 54 on Android](https://expo.dev/go?device=true&platform=android&sdkVersion=54). From this repo run:
+Use Node 22 or 24 and [Expo Go for SDK 58 on Android](https://expo.dev/go?device=true&platform=android&sdkVersion=58). From this repo run:
 
 ```sh
 npm ci
@@ -15,9 +15,9 @@ Expo Go skips the native Google Mobile Ads bridge. Signed test builds use test a
 
 ## Navigation
 
-Sign in, generate or enter your vault key, then open Library, Collections, Add, Search or Settings. Tap a collection to filter the library. The center Add button keeps the current collection. Android Back dismisses the current detail, returns to Library or locks the vault. The editor asks before discarding changes. Use Settings for privacy, thumbnails, sign-out and account deletion.
+Sign in with email and password, then open Library, Collections, Add, Search or Settings. Tap a collection to filter the library. The center Add button keeps the current collection. Android Back dismisses the current detail, returns to Library or exits the app. The editor asks before discarding changes. Use Settings for privacy, thumbnails, sign-out and account deletion.
 
-Keep the vault key in a password manager. A lost key cannot be recovered. Account identity, timestamps, sizes and record identifiers remain visible. Previews contact image hosts only when enabled. Attachments are limited to 400 KB.
+Keep your password safe. Password resets cannot decrypt existing saves. Account identity, timestamps, sizes and record identifiers remain visible. Previews contact image hosts only when enabled. Attachments are limited to 400 KB.
 
 ## Verification
 

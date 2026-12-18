@@ -8,7 +8,6 @@ export function backAction(state: {
   active: boolean;
   owner: boolean;
   signup: boolean;
-  fresh: boolean;
   page: Page;
   query: string;
   section: string;
@@ -17,9 +16,9 @@ export function backAction(state: {
   if (state.settings)
     return state.deleting ? "cancel-delete" : "close-settings";
   if (!state.owner) return state.signup ? "sign-in" : "exit";
-  if (!state.active) return state.fresh ? "existing-key" : "exit";
+  if (!state.active) return "exit";
   if (state.editing) return "cancel-edit";
   if (state.query) return "clear-search";
   if (state.section) return "clear-section";
-  return state.page === "Library" ? "lock" : "home";
+  return state.page === "Library" ? "exit" : "home";
 }

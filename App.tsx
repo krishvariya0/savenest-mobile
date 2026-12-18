@@ -15,8 +15,6 @@ import {
   LockKeyhole,
   ShieldCheck,
   Mail,
-  KeyRound,
-  Copy,
   Folder,
   Bookmark,
   Plus,
@@ -28,7 +26,6 @@ import {
   Link2,
   Pencil,
   Trash2,
-  Check,
   X,
   Eye,
   EyeOff,
@@ -43,7 +40,6 @@ import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
 import { Manrope_800ExtraBold } from "@expo-google-fonts/manrope/800ExtraBold";
 import { mark, lake } from "./art";
 import { closeAccount } from "./account";
-import * as Clip from "expo-clipboard";
 import React, { useState, useEffect } from "react";
 import {
   BackHandler,
@@ -108,8 +104,6 @@ function SaveNest() {
     [dark, theme] = useState(false),
     [email, E] = useState(""),
     [pw, P] = useState(""),
-    [k, K] = useState(""),
-    [fresh, F] = useState(false),
     [q, Q] = useState(""),
     [section, S] = useState(""),
     [draft, D] = useState(blank),
@@ -124,9 +118,6 @@ function SaveNest() {
     setPage("Library");
     H(false);
     U(false);
-    B(false);
-    K("");
-    F(false);
     P("");
     M(null);
     D(blank);
@@ -165,8 +156,7 @@ function SaveNest() {
     [settings, T] = useState(false),
     [show, H] = useState(false),
     [deleting, Z] = useState(false),
-    [confirm, C] = useState(""),
-    [copied, B] = useState(false);
+    [confirm, C] = useState("");
   const [loaded, fontError] = useFonts({
     Medium: Manrope_500Medium,
     Bold: Manrope_700Bold,
@@ -377,7 +367,6 @@ function SaveNest() {
       editing: draftMode,
       page,
       signup,
-      fresh,
       query: q,
       section,
     });
@@ -401,12 +390,6 @@ function SaveNest() {
         H(false);
         v.say("");
         break;
-      case "existing-key":
-        K("");
-        F(false);
-        B(false);
-        v.say("");
-        break;
       case "cancel-edit":
         cancelEdit();
         break;
@@ -418,9 +401,6 @@ function SaveNest() {
         break;
       case "home":
         navigate("Library");
-        break;
-      case "lock":
-        lock();
         break;
     }
     return true;
@@ -446,10 +426,6 @@ function SaveNest() {
       <View style={row}>
         {icon("Switch theme", dark ? Sun : Moon, toggle)}
         {v.active &&
-          !settings &&
-          !draftMode &&
-          icon("Lock vault", LockKeyhole, lock)}
-        {!!v.owner &&
           (!v.active || settings) &&
           icon(
             settings ? "Close settings" : "Settings",
@@ -471,13 +447,11 @@ function SaveNest() {
         key={
           settings
             ? "settings"
-            : !v.owner
+            : !v.active
               ? "login"
-              : !v.active
-                ? "key"
-                : draftMode
-                  ? "edit"
-                  : page + section
+              : draftMode
+                ? "edit"
+                : page + section
         }
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -545,24 +519,13 @@ function SaveNest() {
                 <Text style={txt(17, ink, "Bold")}>Privacy & account</Text>
                 {v.active &&
                   btn(
-                    "Lock vault",
-                    () => {
-                      back();
-                      lock();
-                    },
-                    false,
-                    LockKeyhole,
-                  )}
-                {v.active &&
-                  btn(
                     images ? "Hide remote previews" : "Show remote previews",
                     () => I(!images),
                     false,
                     Pic,
                   )}
                 <Text style={txt(13, muted)}>
-                  Remote previews contact image hosts. Your vault key stays on
-                  your device.
+                  Remote previews contact image hosts.
                 </Text>
                 {btn("Privacy policy", privacy, false, ArrowUpRight)}
                 {btn(
@@ -570,7 +533,7 @@ function SaveNest() {
                   () => {
                     back();
                     lock();
-                    void db?.auth.signOut();
+                    void db?.auth.signOut({ scope: "local" });
                   },
                   false,
                   LogOut,
@@ -620,7 +583,7 @@ function SaveNest() {
                 </Pressable>
               )}
             </>
-          ) : !v.owner ? (
+          ) : !v.active ? (
             <>
               <View style={{ gap: 6 }}>
                 {title(signup ? "Create an account" : "Welcome back")}
@@ -643,7 +606,10 @@ function SaveNest() {
                 v.busy ? "Please wait…" : signup ? "Create account" : "Sign in",
                 () => {
                   H(false);
-                  void v.auth(email, pw, signup);
+                  void v.auth(email, pw, signup, () => {
+                    U(false);
+                    P("");
+                  });
                 },
                 true,
                 ArrowRight,
@@ -671,54 +637,6 @@ function SaveNest() {
                   Encrypted library · Privacy policy
                 </Text>
               </Pressable>
-            </>
-          ) : !v.active ? (
-            <>
-              {title(fresh ? "Keep your key safe" : "Unlock your vault")}
-              <Text style={txt(15, muted)}>
-                Use one key on all your devices. Save it in a password manager.
-                A lost key cannot be recovered.
-              </Text>
-              {fresh ? (
-                <View style={panel}>
-                  <Text selectable style={txt(15)}>
-                    {k}
-                  </Text>
-                  {btn(
-                    copied ? "Copied" : "Copy key",
-                    async () => {
-                      await Clip.setStringAsync(k);
-                      B(true);
-                    },
-                    false,
-                    copied ? Check : Copy,
-                  )}
-                </View>
-              ) : (
-                field(
-                  "Vault key",
-                  k,
-                  K,
-                  true,
-                  "Paste your 64-character key",
-                  KeyRound,
-                )
-              )}
-              {btn(
-                fresh ? "I saved my key • Create vault" : "Unlock vault",
-                () => {
-                  H(false);
-                  void v.unlock(k, fresh);
-                },
-                true,
-                ArrowRight,
-              )}
-              {btn(fresh ? "Use existing key" : "Create a new vault", () => {
-                K(fresh ? "" : v.generate());
-                F(!fresh);
-                B(false);
-                v.say("");
-              })}
             </>
           ) : edit !== null ? (
             <>

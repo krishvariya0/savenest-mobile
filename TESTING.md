@@ -1,6 +1,6 @@
 # SaveNest 1.2 release testing
 
-Use Node 22 or 24, npm ci and npm test. Use your own verified test account and a fresh vault key. Never paste real user passwords, private upload keys or recovery keys in GitHub. Public values ship in the client.
+Use Node 22 or 24, npm ci and npm test. Use your own verified test account. Never paste real user passwords, private upload keys or recovery keys in GitHub. Public values ship in the client.
 
 | Public configuration | Value |
 | --- | --- |
@@ -19,8 +19,8 @@ Use Node 22 or 24, npm ci and npm test. Use your own verified test account and a
 
 ## Device checks before publishing
 
-1. Use the testing APK for ad checks. Sign up with email and verify the email link. Generate a key and store it in a password manager. Lock, reject a wrong key and unlock with the saved key.
-2. Sign in on the website using the same account and key. Add a note in Gujarati, a YouTube link, a PDF link and a file below 400 KB. Verify search, edits, deletes, automatic collections, remote previews and theme switching on both clients.
+1. Use the testing APK for ad checks. Sign up with email and verify the email link. Sign in directly and check that an incorrect password fails.
+2. Sign in on the website using the same email and password. Add a note in Gujarati, a YouTube link, a PDF link and a file below 400 KB. Verify search, edits, deletes, automatic collections, remote previews and theme switching on both clients.
 3. Test an unrelated account for isolation. Only use a disposable account for account deletion. Sign out and check that the library is hidden.
 4. Open a normal web page. Select text, open the clipper and review the draft in the web client. Check the thumbnail and collection. Check privileged pages are blocked.
 5. Confirm Google consent and banner behavior after at least six items on a supported device. Use test ads only during development. Check offline and reconnect behavior.
@@ -28,5 +28,5 @@ Use Node 22 or 24, npm ci and npm test. Use your own verified test account and a
 ## Android 13 checks
 
 - Transfer the complete APK to Downloads. Use the extracted .apk if your browser changes the file type. Do not open the ZIP or AAB as an installer.
-- Check bottom navigation with gesture and three-button navigation. Search opens the keyboard. Back should clear the query, close an open collection, prompt before discarding edits and lock from the library root.
-- Run npm start with Expo Go SDK 54 and confirm the login screen is accessible without the AdMob bridge.
+- Check bottom navigation with gesture and three-button navigation. Search opens the keyboard. Back should clear the query, close an open collection, prompt before discarding edits and exit from the library root.
+- Run npm start with Expo Go SDK 58 and confirm the login screen is accessible without the AdMob bridge.
